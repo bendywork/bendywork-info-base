@@ -11,10 +11,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
-import { SignOutButton, useUser } from '@clerk/nextjs';
+import { useClerk, useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 export function UserNav() {
   const { user } = useUser();
+  const { signOut } = useClerk();
   const router = useRouter();
   const { translate } = useI18n();
   if (user) {
@@ -49,8 +50,10 @@ export function UserNav() {
             <DropdownMenuItem>{translate('usernav.newTeam')}</DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <SignOutButton redirectUrl='/auth/sign-in' />
+          <DropdownMenuItem
+            onClick={() => signOut({ redirectUrl: '/auth/sign-in' })}
+          >
+            退出登录
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
