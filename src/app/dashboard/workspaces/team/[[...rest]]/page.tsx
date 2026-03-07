@@ -1,20 +1,22 @@
 'use client';
 
 import PageContainer from '@/components/layout/page-container';
+import { useI18n } from '@/components/layout/i18n-provider';
 import { OrganizationProfile } from '@clerk/nextjs';
 import { dark } from '@clerk/themes';
 import { useTheme } from 'next-themes';
-import { teamInfoContent } from '@/config/infoconfig';
+import { getTeamInfoContent } from '@/config/infoconfig';
 
 export default function TeamPage() {
   const { theme } = useTheme();
+  const { translate } = useI18n();
   const isDark = theme === 'dark';
 
   return (
     <PageContainer
-      pageTitle='Team Management'
-      pageDescription='Manage your workspace team, members, roles, security and more.'
-      infoContent={teamInfoContent}
+      pageTitle={translate('team.title')}
+      pageDescription={translate('team.description')}
+      infoContent={getTeamInfoContent(translate)}
     >
       <OrganizationProfile
         appearance={{

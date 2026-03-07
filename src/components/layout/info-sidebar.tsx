@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import Link from 'next/link';
+import { useI18n } from './i18n-provider';
 import {
   Infobar,
   InfobarContent,
@@ -14,27 +15,26 @@ import {
   useInfobar
 } from '@/components/ui/infobar';
 
-// Default/fallback data when no content is set
-const defaultData = {
-  title: 'Documentation',
-  sections: [
-    {
-      title: 'Getting Started',
-      description: 'Learn how to get started with this application.',
-      links: [
-        {
-          title: 'Installation Guide',
-          url: '#'
-        }
-      ]
-    }
-  ]
-};
-
 export function InfoSidebar({
   ...props
 }: React.ComponentProps<typeof Infobar>) {
+  const { translate } = useI18n();
   const { content } = useInfobar();
+  const defaultData = {
+    title: translate('infobar.defaultTitle'),
+    sections: [
+      {
+        title: translate('infobar.defaultSectionTitle'),
+        description: translate('infobar.defaultSectionDescription'),
+        links: [
+          {
+            title: translate('infobar.defaultLinkTitle'),
+            url: '#'
+          }
+        ]
+      }
+    ]
+  };
   const data = content || defaultData;
 
   return (
@@ -69,7 +69,7 @@ export function InfoSidebar({
                     {section.links && section.links.length > 0 && (
                       <div className='flex flex-col gap-2'>
                         <h4 className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
-                          Learn more
+                          {translate('infobar.learnMore')}
                         </h4>
                         <ul className='flex flex-col gap-1.5'>
                           {section.links.map((link, linkIndex) => (
@@ -91,7 +91,7 @@ export function InfoSidebar({
                 ))
               ) : (
                 <div className='text-muted-foreground px-2 py-4 text-center text-sm'>
-                  No content available
+                  {translate('infobar.noContent')}
                 </div>
               )}
             </div>

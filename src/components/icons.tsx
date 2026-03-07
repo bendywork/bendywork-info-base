@@ -35,7 +35,6 @@ import {
   IconUsers,
   IconCrown,
   IconStar,
-  IconBox,
   IconPalette
 } from '@tabler/icons-react';
 
@@ -46,7 +45,6 @@ export const Icons = {
   logo: IconCommand,
   login: IconLogin,
   close: IconX,
-  product: IconBox,
   palette: IconPalette,
   spinner: IconLoader2,
   kanban: IconLayoutKanban,

@@ -1,20 +1,25 @@
 import { Metadata } from 'next';
+import { t } from '@/lib/i18n';
+import { getServerLocale } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
   title: 'About'
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const locale = await getServerLocale();
+  const translate = (key: string) => t(locale, key);
+
   return (
     <div className='min-h-screen px-4 py-12 sm:px-6 lg:px-8'>
       <div className='mx-auto max-w-3xl'>
         {/* Header */}
         <div className='mb-12 text-center'>
           <h1 className='text-foreground text-3xl font-bold tracking-tight sm:text-4xl'>
-            About
+            {translate('about.title')}
           </h1>
           <p className='text-muted-foreground mt-4 text-lg'>
-            Learn more about this project
+            {translate('about.subtitle')}
           </p>
         </div>
 
@@ -23,61 +28,40 @@ export default function AboutPage() {
           {/* Open Source Section */}
           <section className='bg-card rounded-2xl border p-8 shadow-sm'>
             <h2 className='text-foreground mb-4 text-xl font-semibold'>
-              Open-Source Project
+              {translate('about.openSourceTitle')}
             </h2>
             <p className='text-muted-foreground text-lg leading-relaxed'>
-              This is an open-source Next.js admin dashboard starter built with
-              modern web technologies. It provides a solid foundation for
-              building powerful admin interfaces and dashboards. The source code
-              is freely available for developers to use, modify, and distribute.
+              {translate('about.openSourceBody')}
             </p>
           </section>
 
           {/* Demo Purpose Section */}
           <section className='bg-card rounded-2xl border p-8 shadow-sm'>
             <h2 className='text-foreground mb-4 text-xl font-semibold'>
-              Demo Purpose
+              {translate('about.demoTitle')}
             </h2>
             <p className='text-muted-foreground text-lg leading-relaxed'>
-              This application serves as a demo for demonstration purposes. It
-              showcases the features, components, and capabilities of the admin
-              dashboard starter. Feel free to explore the interface, test the
-              functionality, and evaluate if it meets your project requirements.
+              {translate('about.demoBody')}
             </p>
           </section>
 
           {/* Auth Section */}
           <section className='bg-card rounded-2xl border p-8 shadow-sm'>
             <h2 className='text-foreground mb-4 text-xl font-semibold'>
-              Authentication by Clerk
+              {translate('about.authTitle')}
             </h2>
             <p className='text-muted-foreground text-lg leading-relaxed'>
-              Authentication for this application is securely handled by{' '}
-              <a
-                href='https://clerk.com'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='text-primary font-medium hover:underline'
-              >
-                Clerk
-              </a>
-              , a modern authentication and user management platform. Clerk
-              provides secure sign-in, session management, and user data
-              protection out of the box.
+              {translate('about.authBody')}
             </p>
           </section>
 
           {/* Data Privacy Section */}
           <section className='bg-card rounded-2xl border p-8 shadow-sm'>
             <h2 className='text-foreground mb-4 text-xl font-semibold'>
-              Data Privacy
+              {translate('about.privacyTitle')}
             </h2>
             <p className='text-muted-foreground text-lg leading-relaxed'>
-              We take your privacy seriously. No personal data is misused,
-              shared, or sold to third parties. Any information collected during
-              your use of this demo application is used solely for the purpose
-              of providing the demonstration experience and is handled in
-              accordance with best practices for data protection.
+              {translate('about.privacyBody')}
             </p>
           </section>
         </div>
@@ -85,7 +69,7 @@ export default function AboutPage() {
         {/* Footer Note */}
         <div className='mt-12 text-center'>
           <p className='text-muted-foreground text-sm'>
-            Built with Next.js, Tailwind CSS, and shadcn/ui
+            {translate('about.footer')}
           </p>
         </div>
       </div>

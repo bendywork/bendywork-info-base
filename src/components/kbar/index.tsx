@@ -1,5 +1,6 @@
 'use client';
-import { navItems } from '@/config/nav-config';
+import { useI18n } from '@/components/layout/i18n-provider';
+import { getNavItems } from '@/config/nav-config';
 import {
   KBarAnimator,
   KBarPortal,
@@ -15,6 +16,8 @@ import { useFilteredNavItems } from '@/hooks/use-nav';
 
 export default function KBar({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { translate } = useI18n();
+  const navItems = useMemo(() => getNavItems(translate), [translate]);
   const filteredItems = useFilteredNavItems(navItems);
 
   // These action are for the navigation
@@ -33,8 +36,8 @@ export default function KBar({ children }: { children: React.ReactNode }) {
               name: navItem.title,
               shortcut: navItem.shortcut,
               keywords: navItem.title.toLowerCase(),
-              section: 'Navigation',
-              subtitle: `Go to ${navItem.title}`,
+              section: translate('kbar.navigation'),
+              subtitle: translate('kbar.goTo', { target: navItem.title }),
               perform: () => navigateTo(navItem.url)
             }
           : null;
@@ -47,14 +50,14 @@ export default function KBar({ children }: { children: React.ReactNode }) {
           shortcut: childItem.shortcut,
           keywords: childItem.title.toLowerCase(),
           section: navItem.title,
-          subtitle: `Go to ${childItem.title}`,
+          subtitle: translate('kbar.goTo', { target: childItem.title }),
           perform: () => navigateTo(childItem.url)
         })) ?? [];
 
       // Return only valid actions (ignoring null base actions for containers)
       return baseAction ? [baseAction, ...childActions] : childActions;
     });
-  }, [router, filteredItems]);
+  }, [router, filteredItems, translate]);
 
   return (
     <KBarProvider actions={actions}>

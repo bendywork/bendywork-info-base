@@ -148,7 +148,7 @@ export function OrgSwitcher() {
                     alt={displayOrganization.name}
                     width={32}
                     height={32}
-                    className='size-full object-cover'
+                    className='size-full object-contain'
                   />
                 ) : (
                   <GalleryVerticalEnd className='size-4' />
