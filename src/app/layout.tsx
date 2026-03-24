@@ -5,8 +5,10 @@ import { DEFAULT_THEME } from '@/components/themes/theme.config';
 import ThemeProvider from '@/components/themes/theme-provider';
 import { getServerLocale } from '@/lib/i18n/server';
 import { cn } from '@/lib/utils';
+import { authOptions } from '@/auth';
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
+import { getServerSession } from 'next-auth';
 import NextTopLoader from 'nextjs-toploader';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import '../styles/globals.css';
@@ -17,8 +19,9 @@ const META_THEME_COLORS = {
 };
 
 export const metadata: Metadata = {
-  title: 'Next Shadcn',
-  description: 'Basic dashboard with Next.js and Shadcn'
+  title: 'Bendywork Base',
+  description:
+    '基础管理系统骨架，支持 GitHub 登录、邮箱验证码登录与多工作区管理。'
 };
 
 export const viewport: Viewport = {
@@ -34,6 +37,7 @@ export default async function RootLayout({
   const activeThemeValue = cookieStore.get('active_theme')?.value;
   const themeToApply = activeThemeValue || DEFAULT_THEME;
   const locale = await getServerLocale();
+  const session = await getServerSession(authOptions);
 
   return (
     <html lang={locale} suppressHydrationWarning data-theme={themeToApply}>
@@ -42,7 +46,6 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                // Set meta theme color
                 if (localStorage.theme === 'dark' || ((!('theme' in localStorage) || localStorage.theme === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '${META_THEME_COLORS.dark}')
                 }
@@ -66,7 +69,11 @@ export default async function RootLayout({
             disableTransitionOnChange
             enableColorScheme
           >
-            <Providers activeThemeValue={themeToApply} locale={locale}>
+            <Providers
+              activeThemeValue={themeToApply}
+              locale={locale}
+              session={session}
+            >
               <Toaster />
               {children}
             </Providers>

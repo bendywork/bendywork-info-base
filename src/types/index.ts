@@ -2,10 +2,8 @@ import { Icons } from '@/components/icons';
 
 export interface PermissionCheck {
   permission?: string;
-  plan?: string;
-  feature?: string;
   role?: string;
-  requireOrg?: boolean;
+  requireWorkspace?: boolean;
 }
 
 export interface NavItem {
@@ -40,5 +38,4 @@ export interface FooterItem {
 }
 
 export type MainNavItem = NavItemWithOptionalChildren;
-
 export type SidebarNavItem = NavItemWithChildren;

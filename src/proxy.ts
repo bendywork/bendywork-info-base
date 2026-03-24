@@ -1,20 +1,23 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { getToken } from 'next-auth/jwt';
+import { env } from '@/lib/env';
 
-const isProtectedRoute = createRouteMatcher(['/dashboard(.*)']);
+export default async function proxy(request: NextRequest) {
+  const token = await getToken({ req: request, secret: env.auth.secret });
+  const isAuthenticated = Boolean(token?.id);
+  const { pathname } = request.nextUrl;
 
-export default clerkMiddleware(async (auth, req: NextRequest) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect({
-      unauthenticatedUrl: new URL('/auth/sign-in', req.url).toString()
-    });
+  if (pathname.startsWith('/dashboard') && !isAuthenticated) {
+    return NextResponse.redirect(new URL('/auth/sign-in', request.url));
   }
-});
+
+  if (pathname.startsWith('/auth') && isAuthenticated) {
+    return NextResponse.redirect(new URL('/dashboard/overview', request.url));
+  }
+
+  return NextResponse.next();
+}
+
 export const config = {
-  matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    // Always run for API routes
-    '/(api|trpc)(.*)'
-  ]
+  matcher: ['/dashboard/:path*', '/auth/:path*']
 };

@@ -1,4 +1,5 @@
 'use client';
+
 import {
   Collapsible,
   CollapsibleContent,
@@ -30,36 +31,28 @@ import {
 } from '@/components/ui/sidebar';
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
 import { getNavItems } from '@/config/nav-config';
-import { useMediaQuery } from '@/hooks/use-media-query';
-import { useClerk, useUser } from '@clerk/nextjs';
 import { useFilteredNavItems } from '@/hooks/use-nav';
-import { useI18n } from './i18n-provider';
 import {
-  IconBell,
   IconChevronRight,
   IconChevronsDown,
   IconLogout,
-  IconUserCircle
+  IconSettings,
+  IconUsers
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { signOut, useSession } from 'next-auth/react';
 import * as React from 'react';
 import { Icons } from '../icons';
 import { OrgSwitcher } from '../org-switcher';
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const { isOpen } = useMediaQuery();
-  const { user } = useUser();
-  const { signOut } = useClerk();
   const router = useRouter();
-  const { translate } = useI18n();
-  const navItems = React.useMemo(() => getNavItems(translate), [translate]);
+  const { data } = useSession();
+  const user = data?.user;
+  const navItems = React.useMemo(() => getNavItems(() => ''), []);
   const filteredItems = useFilteredNavItems(navItems);
-
-  React.useEffect(() => {
-    // Side effects based on sidebar state changes
-  }, [isOpen]);
 
   return (
     <Sidebar collapsible='icon'>
@@ -68,31 +61,34 @@ export default function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         <SidebarGroup>
-          <SidebarGroupLabel>{translate('sidebar.overview')}</SidebarGroupLabel>
+          <SidebarGroupLabel>系统导航</SidebarGroupLabel>
           <SidebarMenu>
             {filteredItems.map((item) => {
               const Icon = item.icon ? Icons[item.icon] : Icons.logo;
-              return item?.items && item?.items?.length > 0 ? (
+              return item.items && item.items.length > 0 ? (
                 <Collapsible
                   key={item.title}
                   asChild
-                  defaultOpen={item.isActive}
+                  defaultOpen={pathname.startsWith(item.url)}
                   className='group/collapsible'
                 >
                   <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
                         tooltip={item.title}
-                        isActive={pathname === item.url}
+                        isActive={
+                          pathname === item.url ||
+                          pathname.startsWith(`${item.url}/`)
+                        }
                       >
-                        {item.icon && <Icon />}
+                        <Icon />
                         <span>{item.title}</span>
                         <IconChevronRight className='ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                       <SidebarMenuSub>
-                        {item.items?.map((subItem) => (
+                        {item.items.map((subItem) => (
                           <SidebarMenuSubItem key={subItem.title}>
                             <SidebarMenuSubButton
                               asChild
@@ -163,22 +159,23 @@ export default function AppSidebar() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     onClick={() => router.push('/dashboard/profile')}
                   >
-                    <IconUserCircle className='mr-2 h-4 w-4' />
-                    {translate('nav.account')}
+                    <IconSettings className='mr-2 h-4 w-4' />
+                    账户设置
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <IconBell className='mr-2 h-4 w-4' />
-                    {translate('sidebar.notifications')}
+                  <DropdownMenuItem
+                    onClick={() => router.push('/dashboard/workspaces/users')}
+                  >
+                    <IconUsers className='mr-2 h-4 w-4' />
+                    用户管理
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => signOut({ redirectUrl: '/auth/sign-in' })}
+                  onClick={() => signOut({ callbackUrl: '/auth/sign-in' })}
                 >
                   <IconLogout className='mr-2 h-4 w-4' />
                   退出登录

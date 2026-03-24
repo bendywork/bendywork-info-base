@@ -155,7 +155,7 @@ function InfobarProvider({
         setIsPathnameChanging(false);
       }, 200);
     }
-  }, [pathname, contentPathname]);
+  }, [pathname, contentPathname, setOpen]);
 
   // Update setContent to also track pathname
   const handleSetContent = React.useCallback(
@@ -685,10 +685,7 @@ function InfobarMenuSkeleton({
 }: React.ComponentProps<'div'> & {
   showIcon?: boolean;
 }) {
-  // Random width between 50 to 90%.
-  const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`;
-  }, []);
+  const width = showIcon ? '72%' : '88%';
 
   return (
     <div

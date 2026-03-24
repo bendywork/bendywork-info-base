@@ -1,36 +1,23 @@
-'use client';
-
 import PageContainer from '@/components/layout/page-container';
-import { useI18n } from '@/components/layout/i18n-provider';
-import { OrganizationList } from '@clerk/nextjs';
-import { dark } from '@clerk/themes';
-import { useTheme } from 'next-themes';
-import { getWorkspacesInfoContent } from '@/config/infoconfig';
+import { WorkspacesManagementClient } from '@/features/management/components/workspaces-management-client';
+import { requireSession } from '@/lib/auth/session';
+import { listWorkspaces } from '@/lib/platform/service';
 
-export default function WorkspacesPage() {
-  const { theme } = useTheme();
-  const { translate } = useI18n();
-  const isDark = theme === 'dark';
+export default async function WorkspacesPage() {
+  const session = await requireSession();
+  const workspaces = await listWorkspaces(
+    session.user.id,
+    session.user.systemRole
+  );
 
   return (
     <PageContainer
-      pageTitle={translate('workspaces.title')}
-      pageDescription={translate('workspaces.description')}
-      infoContent={getWorkspacesInfoContent(translate)}
+      pageTitle='工作区管理'
+      pageDescription='查看系统内的工作区、成员规模与团队承载情况，并维护工作区生命周期。'
     >
-      <OrganizationList
-        appearance={{
-          baseTheme: isDark ? dark : undefined,
-          elements: {
-            organizationListBox: 'space-y-2',
-            organizationPreview: 'rounded-lg border p-4 hover:bg-accent',
-            organizationPreviewMainIdentifier: 'text-lg font-semibold',
-            organizationPreviewSecondaryIdentifier:
-              'text-sm text-muted-foreground'
-          }
-        }}
-        afterSelectOrganizationUrl='/dashboard/workspaces/team'
-        afterCreateOrganizationUrl='/dashboard/workspaces/team'
+      <WorkspacesManagementClient
+        initialWorkspaces={workspaces}
+        canManage={session.user.systemRole === 'super_admin'}
       />
     </PageContainer>
   );

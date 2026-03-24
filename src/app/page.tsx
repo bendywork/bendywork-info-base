@@ -1,12 +1,13 @@
-import { auth } from '@clerk/nextjs/server';
+import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
+import { authOptions } from '@/auth';
 
 export default async function Page() {
-  const { userId } = await auth();
+  const session = await getServerSession(authOptions);
 
-  if (!userId) {
-    return redirect('/auth/sign-in');
-  } else {
-    redirect('/dashboard/overview');
+  if (!session?.user?.id) {
+    redirect('/auth/sign-in');
   }
+
+  redirect('/dashboard/overview');
 }

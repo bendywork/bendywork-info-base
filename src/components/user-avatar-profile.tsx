@@ -4,9 +4,10 @@ interface UserAvatarProfileProps {
   className?: string;
   showInfo?: boolean;
   user: {
-    imageUrl?: string;
-    fullName?: string | null;
-    emailAddresses: Array<{ emailAddress: string }>;
+    image?: string | null;
+    name?: string | null;
+    email?: string | null;
+    githubUsername?: string | null;
   } | null;
 }
 
@@ -15,20 +16,24 @@ export function UserAvatarProfile({
   showInfo = false,
   user
 }: UserAvatarProfileProps) {
+  const fallback = (user?.name || user?.githubUsername || 'BW')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className='flex items-center gap-2'>
       <Avatar className={className}>
-        <AvatarImage src={user?.imageUrl || ''} alt={user?.fullName || ''} />
-        <AvatarFallback className='rounded-lg'>
-          {user?.fullName?.slice(0, 2)?.toUpperCase() || 'CN'}
-        </AvatarFallback>
+        <AvatarImage src={user?.image || ''} alt={user?.name || ''} />
+        <AvatarFallback className='rounded-lg'>{fallback}</AvatarFallback>
       </Avatar>
 
       {showInfo && (
         <div className='grid flex-1 text-left text-sm leading-tight'>
-          <span className='truncate font-semibold'>{user?.fullName || ''}</span>
+          <span className='truncate font-semibold'>
+            {user?.name || user?.githubUsername || ''}
+          </span>
           <span className='truncate text-xs'>
-            {user?.emailAddresses[0].emailAddress || ''}
+            {user?.email || `@${user?.githubUsername || ''}`}
           </span>
         </div>
       )}

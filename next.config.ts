@@ -1,67 +1,38 @@
 import type { NextConfig } from 'next';
-import { withSentryConfig } from '@sentry/nextjs';
 
-// Define the base Next.js configuration
-const baseConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'api.slingacademy.com',
-        port: ''
-      },
-      {
-        protocol: 'https',
-        hostname: 'img.clerk.com',
-        port: ''
-      },
-      {
-        protocol: 'https',
-        hostname: 'clerk.com',
-        port: ''
-      }
-    ]
+const remotePatterns: NonNullable<NextConfig['images']>['remotePatterns'] = [
+  {
+    protocol: 'https',
+    hostname: 'api.slingacademy.com',
+    pathname: '/**'
   },
-  transpilePackages: ['geist']
-};
+  {
+    protocol: 'https',
+    hostname: 'avatars.githubusercontent.com',
+    pathname: '/**'
+  }
+];
 
-let configWithPlugins = baseConfig;
-
-// Conditionally enable Sentry configuration
-if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
-  configWithPlugins = withSentryConfig(configWithPlugins, {
-    // For all available options, see:
-    // https://www.npmjs.com/package/@sentry/webpack-plugin#options
-    // FIXME: Add your Sentry organization and project names
-    org: process.env.NEXT_PUBLIC_SENTRY_ORG,
-    project: process.env.NEXT_PUBLIC_SENTRY_PROJECT,
-    // Only print logs for uploading source maps in CI
-    silent: !process.env.CI,
-
-    // For all available options, see:
-    // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-
-    // Upload a larger set of source maps for prettier stack traces (increases build time)
-    widenClientFileUpload: true,
-
-    // Upload a larger set of source maps for prettier stack traces (increases build time)
-    reactComponentAnnotation: {
-      enabled: true
-    },
-
-    // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-    // This can increase your server load as well as your hosting bill.
-    // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-    // side errors will fail.
-    tunnelRoute: '/monitoring',
-
-    // Automatically tree-shake Sentry logger statements to reduce bundle size
-    disableLogger: true,
-
-    // Disable Sentry telemetry
-    telemetry: false
-  });
+if (process.env.S3_PUBLIC_BASE_URL) {
+  try {
+    const url = new URL(process.env.S3_PUBLIC_BASE_URL);
+    remotePatterns.push({
+      protocol: url.protocol.replace(':', '') as 'http' | 'https',
+      hostname: url.hostname,
+      port: url.port,
+      pathname: `${url.pathname.replace(/\/$/, '') || ''}/**`
+    });
+  } catch {
+    console.warn(
+      'Ignoring invalid S3_PUBLIC_BASE_URL while building image config.'
+    );
+  }
 }
 
-const nextConfig = configWithPlugins;
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns
+  }
+};
+
 export default nextConfig;

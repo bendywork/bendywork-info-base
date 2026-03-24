@@ -2,118 +2,127 @@ import PageContainer from '@/components/layout/page-container';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
   CardAction,
-  CardFooter
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle
 } from '@/components/ui/card';
 import { DashboardCalendarTimeline } from '@/features/overview/components/dashboard-calendar-timeline';
-import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-react';
+import { getDashboardMetrics } from '@/lib/platform/service';
+import {
+  IconBellRinging,
+  IconChecklist,
+  IconLayoutKanban,
+  IconUsers
+} from '@tabler/icons-react';
 import React from 'react';
 
-export default function OverViewLayout({
-  sales: _sales,
-  pie_stats: _pie_stats,
-  bar_stats: _bar_stats,
-  area_stats: _area_stats
+export default async function OverViewLayout({
+  sales,
+  pie_stats,
+  bar_stats,
+  area_stats
 }: {
   sales: React.ReactNode;
   pie_stats: React.ReactNode;
   bar_stats: React.ReactNode;
   area_stats: React.ReactNode;
 }) {
+  const metrics = await getDashboardMetrics();
+
   return (
-    <PageContainer>
-      <div className='flex flex-1 flex-col space-y-2'>
-        <div className='flex items-center justify-between space-y-2'>
-          <h2 className='text-2xl font-bold tracking-tight'>
-            欢迎使用：笨迪服务
-          </h2>
+    <PageContainer
+      pageTitle='仪表盘'
+      pageDescription='当前展示系统基础规模、模块状态与演示统计视图。'
+    >
+      <div className='flex flex-1 flex-col space-y-6'>
+        <div className='flex items-center justify-between'>
+          <div>
+            <h2 className='text-2xl font-bold tracking-tight'>
+              橘色的系统总览
+            </h2>
+            <p className='text-muted-foreground text-sm'>
+              这一版先把基础管理骨架搭稳，后续按计划逐步补齐
+              CRUD、流程与上传能力。
+            </p>
+          </div>
+          <Badge variant='outline'>v0.1.0 Foundation</Badge>
         </div>
 
-        <div className='*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs md:grid-cols-2 lg:grid-cols-4'>
-          <Card className='@container/card'>
+        <div className='*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs md:grid-cols-2 xl:grid-cols-4'>
+          <Card>
             <CardHeader>
-              <CardDescription>总项目数</CardDescription>
-              <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
-                86
+              <CardDescription>工作区总数</CardDescription>
+              <CardTitle className='text-3xl font-semibold tabular-nums'>
+                {metrics.workspaceCount}
               </CardTitle>
               <CardAction>
-                <Badge variant='outline'>
-                  <IconTrendingUp />
-                  +8%
-                </Badge>
+                <IconLayoutKanban className='text-muted-foreground size-5' />
               </CardAction>
             </CardHeader>
-            <CardFooter className='flex-col items-start gap-1.5 text-sm'>
-              <div className='line-clamp-1 flex gap-2 font-medium'>
-                本月新增项目持续增长 <IconTrendingUp className='size-4' />
-              </div>
-              <div className='text-muted-foreground'>核心项目推进稳定</div>
+            <CardFooter className='text-muted-foreground text-sm'>
+              支撑多工作区与团队协作。
             </CardFooter>
           </Card>
-          <Card className='@container/card'>
+
+          <Card>
             <CardHeader>
-              <CardDescription>总用户数</CardDescription>
-              <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
-                12,580
+              <CardDescription>团队与成员</CardDescription>
+              <CardTitle className='text-3xl font-semibold tabular-nums'>
+                {metrics.teamCount} / {metrics.userCount}
               </CardTitle>
               <CardAction>
-                <Badge variant='outline'>
-                  <IconTrendingUp />
-                  +15%
-                </Badge>
+                <IconUsers className='text-muted-foreground size-5' />
               </CardAction>
             </CardHeader>
-            <CardFooter className='flex-col items-start gap-1.5 text-sm'>
-              <div className='line-clamp-1 flex gap-2 font-medium'>
-                用户活跃度显著提升 <IconTrendingUp className='size-4' />
-              </div>
-              <div className='text-muted-foreground'>社区互动保持健康增长</div>
+            <CardFooter className='text-muted-foreground text-sm'>
+              团队、用户、角色与权限已进入统一底座。
             </CardFooter>
           </Card>
-          <Card className='@container/card'>
+
+          <Card>
             <CardHeader>
-              <CardDescription>总服务数</CardDescription>
-              <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
-                324
+              <CardDescription>站内消息</CardDescription>
+              <CardTitle className='text-3xl font-semibold tabular-nums'>
+                {metrics.notificationCount}
               </CardTitle>
               <CardAction>
-                <Badge variant='outline'>
-                  <IconTrendingUp />
-                  +11%
-                </Badge>
+                <IconBellRinging className='text-muted-foreground size-5' />
               </CardAction>
             </CardHeader>
-            <CardFooter className='flex-col items-start gap-1.5 text-sm'>
-              <div className='line-clamp-1 flex gap-2 font-medium'>
-                服务覆盖范围持续扩展 <IconTrendingUp className='size-4' />
-              </div>
-              <div className='text-muted-foreground'>新服务上线节奏稳定</div>
+            <CardFooter className='text-muted-foreground text-sm'>
+              作为系统通知中心的基础数据入口。
             </CardFooter>
           </Card>
-          <Card className='@container/card'>
+
+          <Card>
             <CardHeader>
-              <CardDescription>总利润</CardDescription>
-              <CardTitle className='text-2xl font-semibold tabular-nums @[250px]/card:text-3xl'>
-                ¥1,286,000
+              <CardDescription>工单规模</CardDescription>
+              <CardTitle className='text-3xl font-semibold tabular-nums'>
+                {metrics.ticketCount}
               </CardTitle>
               <CardAction>
-                <Badge variant='outline'>
-                  <IconTrendingDown />
-                  -2%
-                </Badge>
+                <IconChecklist className='text-muted-foreground size-5' />
               </CardAction>
             </CardHeader>
-            <CardFooter className='flex-col items-start gap-1.5 text-sm'>
-              <div className='line-clamp-1 flex gap-2 font-medium'>
-                本周利润环比小幅回落 <IconTrendingDown className='size-4' />
-              </div>
-              <div className='text-muted-foreground'>预计下周恢复增长</div>
+            <CardFooter className='text-muted-foreground text-sm'>
+              后续会补齐状态流转、分配和评论能力。
             </CardFooter>
           </Card>
         </div>
+
+        <div className='grid gap-4 xl:grid-cols-[1.5fr_1fr]'>
+          <div className='space-y-4'>
+            {area_stats}
+            {bar_stats}
+          </div>
+          <div className='space-y-4'>
+            {pie_stats}
+            {sales}
+          </div>
+        </div>
+
         <DashboardCalendarTimeline />
       </div>
     </PageContainer>

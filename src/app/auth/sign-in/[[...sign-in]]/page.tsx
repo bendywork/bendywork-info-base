@@ -1,13 +1,28 @@
 import { Metadata } from 'next';
 import SignInViewPage from '@/features/auth/components/sign-in-view';
-import { getServerLocale } from '@/lib/i18n/server';
+import { env } from '@/lib/env';
 
 export const metadata: Metadata = {
-  title: 'Authentication | Sign In',
-  description: 'Sign In page for authentication.'
+  title: '登录',
+  description: 'GitHub 或邮箱验证码登录。'
 };
 
-export default async function Page() {
-  const locale = await getServerLocale();
-  return <SignInViewPage locale={locale} />;
+export default async function Page({
+  searchParams
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const error = typeof params.error === 'string' ? params.error : undefined;
+
+  return (
+    <SignInViewPage
+      githubEnabled={env.auth.githubEnabled}
+      emailEnabled={env.auth.emailEnabled}
+      databaseEnabled={env.database.enabled}
+      redisEnabled={env.redis.enabled}
+      emailProviderEnabled={env.email.enabled}
+      error={error}
+    />
+  );
 }

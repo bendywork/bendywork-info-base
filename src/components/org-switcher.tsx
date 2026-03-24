@@ -1,17 +1,15 @@
 'use client';
 
-import { useAuth, useOrganizationList } from '@clerk/nextjs';
-import { Check, ChevronsUpDown, GalleryVerticalEnd, Plus } from 'lucide-react';
-import Image from 'next/image';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronsUpDown, FolderKanban } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-
+import { useSession } from 'next-auth/react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import {
@@ -20,139 +18,108 @@ import {
   SidebarMenuItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { useEffect } from 'react';
 
-export function OrgSwitcher() {
-  const { isMobile, state } = useSidebar();
-  const router = useRouter();
-  const { isLoaded, setActive, userMemberships } = useOrganizationList({
-    userMemberships: {
-      infinite: true,
-      keepPreviousData: false
-    }
-  });
+interface WorkspaceOption {
+  id: string;
+  name: string;
+  slug: string;
+}
 
-  const { orgId } = useAuth();
-
-  useEffect(() => {
-    console.log('revalidating memberships');
-    if (userMemberships?.revalidate) {
-      void userMemberships.revalidate();
-    }
-  }, [orgId]);
-
-  // Get the currently active organization
-  const activeOrganization = userMemberships?.data?.find(
-    (membership) => membership.organization.id === orgId
-  )?.organization;
-
-  // Handle organization switch
-  const handleOrganizationSwitch = async (organizationId: string) => {
-    if (orgId === organizationId || !setActive) {
-      return; // Already active or setActive not available
-    }
-    try {
-      await setActive({ organization: organizationId });
-    } catch (error) {
-      console.error('Failed to switch organization:', error);
-    }
-  };
-
-  // Show loading state
-  if (!isLoaded) {
-    return (
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton size='lg' disabled>
-            <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg'>
-              <GalleryVerticalEnd className='size-4' />
-            </div>
-            <div
-              className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 overflow-hidden opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
-            >
-              <span className='truncate font-medium'>Loading...</span>
-              <span className='text-muted-foreground truncate text-xs'>
-                Organizations
-              </span>
-            </div>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    );
-  }
-
-  // Show create organization option if no organizations
-  if (!userMemberships?.data || userMemberships.data.length === 0) {
-    return (
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            size='lg'
-            onClick={() => router.push('/dashboard/workspaces')}
-            className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
-          >
-            <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
-              <Plus className='size-4' />
-            </div>
-            <div
-              className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 overflow-hidden opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
-            >
-              <span className='truncate font-medium'>Create organization</span>
-              <span className='text-muted-foreground truncate text-xs'>
-                Get started
-              </span>
-            </div>
-            <ChevronsUpDown
-              className={`ml-auto transition-all duration-200 ease-in-out ${
-                state === 'collapsed'
-                  ? 'invisible max-w-0 opacity-0'
-                  : 'visible max-w-full opacity-100'
-              }`}
-            />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    );
-  }
-
-  // Use active organization or first organization as fallback
-  const displayOrganization =
-    activeOrganization || userMemberships.data[0]?.organization;
-
-  if (!displayOrganization) {
+function readWorkspaceCookie(): string | null {
+  if (typeof document === 'undefined') {
     return null;
   }
+
+  const target = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('active_workspace_id='));
+
+  return target ? decodeURIComponent(target.split('=')[1]) : null;
+}
+
+export function OrgSwitcher() {
+  const router = useRouter();
+  const { state, isMobile } = useSidebar();
+  const { data } = useSession();
+  const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadWorkspaces() {
+      try {
+        const response = await fetch('/api/workspaces', { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('Failed to load workspaces.');
+        }
+
+        const payload = (await response.json()) as {
+          workspaces: WorkspaceOption[];
+        };
+        if (cancelled) {
+          return;
+        }
+
+        setWorkspaces(payload.workspaces);
+        const cookieWorkspace = readWorkspaceCookie();
+        setActiveWorkspaceId(
+          cookieWorkspace ||
+            data?.user?.defaultWorkspaceId ||
+            payload.workspaces[0]?.id ||
+            null
+        );
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    if (data?.user?.id) {
+      void loadWorkspaces();
+    } else {
+      setLoading(false);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [data?.user?.defaultWorkspaceId, data?.user?.id]);
+
+  const activeWorkspace = useMemo(() => {
+    return (
+      workspaces.find((workspace) => workspace.id === activeWorkspaceId) ||
+      workspaces[0] ||
+      null
+    );
+  }, [activeWorkspaceId, workspaces]);
+
+  const handleWorkspaceChange = async (workspaceId: string) => {
+    setActiveWorkspaceId(workspaceId);
+    await fetch('/api/workspaces/active', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ workspaceId })
+    });
+    router.refresh();
+  };
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size='lg'
-              className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
-            >
-              <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
-                {displayOrganization.hasImage &&
-                displayOrganization.imageUrl ? (
-                  <Image
-                    src={displayOrganization.imageUrl}
-                    alt={displayOrganization.name}
-                    width={32}
-                    height={32}
-                    className='size-full object-contain'
-                  />
-                ) : (
-                  <GalleryVerticalEnd className='size-4' />
-                )}
+            <SidebarMenuButton size='lg'>
+              <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg'>
+                <FolderKanban className='size-4' />
               </div>
               <div
                 className={`grid flex-1 text-left text-sm leading-tight transition-all duration-200 ease-in-out ${
@@ -162,12 +129,12 @@ export function OrgSwitcher() {
                 }`}
               >
                 <span className='truncate font-medium'>
-                  {displayOrganization.name}
+                  {loading
+                    ? '加载工作区...'
+                    : activeWorkspace?.name || '未选择工作区'}
                 </span>
                 <span className='text-muted-foreground truncate text-xs'>
-                  {userMemberships.data.find(
-                    (m) => m.organization.id === displayOrganization.id
-                  )?.role || 'Organization'}
+                  {activeWorkspace?.slug || 'workspace'}
                 </span>
               </div>
               <ChevronsUpDown
@@ -186,53 +153,30 @@ export function OrgSwitcher() {
             sideOffset={4}
           >
             <DropdownMenuLabel className='text-muted-foreground text-xs'>
-              Organizations
+              工作区切换
             </DropdownMenuLabel>
-            {userMemberships.data.map((membership, index) => {
-              const isActive = membership.organization.id === orgId;
+            {workspaces.map((workspace) => {
+              const isActive = workspace.id === activeWorkspace?.id;
+
               return (
                 <DropdownMenuItem
-                  key={membership.id}
-                  onClick={() =>
-                    handleOrganizationSwitch(membership.organization.id)
-                  }
+                  key={workspace.id}
+                  onClick={() => handleWorkspaceChange(workspace.id)}
                   className='gap-2 p-2'
                 >
-                  <div className='flex size-6 items-center justify-center overflow-hidden rounded-md border'>
-                    {membership.organization.hasImage &&
-                    membership.organization.imageUrl ? (
-                      <Image
-                        src={membership.organization.imageUrl}
-                        alt={membership.organization.name}
-                        width={24}
-                        height={24}
-                        className='size-full object-cover'
-                      />
-                    ) : (
-                      <GalleryVerticalEnd className='size-3.5 shrink-0' />
-                    )}
+                  <div className='flex size-6 items-center justify-center rounded-md border'>
+                    <FolderKanban className='size-3.5' />
                   </div>
-                  {membership.organization.name}
+                  {workspace.name}
                   {isActive && <Check className='ml-auto size-4' />}
-                  {!isActive && (
-                    <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
-                  )}
                 </DropdownMenuItem>
               );
             })}
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className='gap-2 p-2'
-              onClick={() => {
-                router.push('/dashboard/workspaces');
-              }}
+              onClick={() => router.push('/dashboard/workspaces')}
             >
-              <div className='flex size-6 items-center justify-center rounded-md border bg-transparent'>
-                <Plus className='size-4' />
-              </div>
-              <div className='text-muted-foreground font-medium'>
-                Add organization
-              </div>
+              管理工作区
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

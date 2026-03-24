@@ -1,171 +1,221 @@
-# 独立开发者基石项目管理系统（Bendywork Info Base）
+# Bendywork Info Base
 
-一个面向独立开发者的基础项目管理系统模板。  
-它基于 Next.js 16 + shadcn/ui 构建，内置认证、组织协作、权限导航、看板、数据表格、多主题与国际化能力，可作为你长期迭代的后台基座。
+一个基于 Next.js 16 的基础管理系统底座，面向“先上线到 Vercel，再按计划持续迭代”的开发方式。
 
-## 项目定位
+当前版本已经从原始模板底座切换为我们自己的业务基线：
 
-本项目不是“一次性演示模板”，而是用于持续扩展的基础工程，适合用于：
+- 不开放注册
+- 只支持 GitHub OAuth 登录和邮箱验证码登录
+- 用户主身份就是 GitHub 用户名
+- 工作区、团队、用户、角色、权限、通知、看板、工单作为核心模块
+- PostgreSQL 使用 Neon
+- Redis 使用 Upstash
+- S3 配置已预留，后续可直接接文件上传
 
-- 客户项目交付后台
-- 个人 SaaS 后台控制台
-- 团队协作与任务管理面板
-- 数据运营与业务管理系统
+## 当前定位
 
-核心目标：
+这个项目不是通用演示模板了，而是你后续持续做后台管理系统的基础盘。
 
-- 快速启动：开箱即用，减少 0→1 搭建成本
-- 易于扩展：按功能模块分层，便于长期维护
-- 稳定可演进：保持工程规范，支持后续模块化开发
+当前阶段我们优先保留和整理的是：
+
+- 仪表盘
+- 工作区
+- 团队管理
+- 用户管理
+- 角色管理
+- 权限管理
+- 站内消息
+- 看板
+- 工单系统
+- 主题能力
+
+已经明确去掉或不再继续沿用的内容：
+
+- 旧第三方认证体系
+- 旧组织与计费依赖
+- 旧监控集成
+- 对外开放注册
+- 原模板里与当前业务无关的授权和计费页面
 
 ## 技术栈
 
-- 框架：Next.js 16（App Router） + React 19
-- 语言：TypeScript（strict）
-- UI：shadcn/ui + Tailwind CSS v4
-- 认证与组织：Clerk（支持 Organizations/Billing）
-- 状态与表单：Zustand、React Hook Form、Zod、nuqs
-- 图表与表格：Recharts、TanStack Table
-- 错误监控：Sentry（可选）
-- 工程化：ESLint、Prettier、Husky、lint-staged
+- Next.js 16 + React 19 + TypeScript
+- Tailwind CSS v4 + shadcn/ui
+- NextAuth.js
+- Drizzle ORM
+- Neon PostgreSQL
+- Upstash Redis
+- S3-compatible object storage scaffold
+- Bun 或 npm
 
-## 核心能力
+## 认证模型
 
-- 认证体系：登录/注册/用户资料管理
-- 工作空间：多组织切换与团队管理
-- 权限导航：基于角色/权限/订阅方案的菜单过滤
-- 业务页面：概览仪表盘、产品表格、看板模块
-- 主题系统：内置多套主题，可快速定制品牌风格
-- 国际化：已接入中英文语言能力
+### 1. GitHub 登录
 
-## 中文化与国际化
+- 用户必须先被录入到 `users` 表
+- 录入时只需要维护 `github_username`
+- GitHub 授权成功后，系统会读取 GitHub 用户名并与库内用户匹配
+- 匹配成功且用户状态为 `active` 才允许登录
 
-本项目默认支持中文场景，已具备完整国际化能力：
+### 2. 邮箱验证码登录
 
-- 服务端：根据浏览器语言与 Cookie 自动解析语言
-- 页面层：自动设置 `html lang` 与全局语言上下文
-- 客户端：通过统一 i18n Provider 与 Hook 获取文案
-- 认证模块：Clerk 已按语言切换本地化文案
+- 不单独注册账户
+- 只有已授权邮箱才能申请验证码
+- 验证码存储在 Upstash Redis
+- 发送邮件当前预留为 Resend 接口
+- 如果邮件服务未配置，开发环境会返回 `devCode` 方便联调
 
-如果你要做中文优先交付，建议：
+### 3. 账户规则
 
-- 新增页面文案时先提供中文，再补英文映射
-- 功能命名、字段标签、提示语统一中文业务术语
-- 报错提示按“可理解、可操作、可恢复”三原则编写
+- 系统账户主键仍然是数据库 `id`
+- 业务身份主标识是 `github_username`
+- 用户管理里新增用户，本质就是录入 GitHub 用户名
+- 不需要单独用户名/密码体系
 
-## 目录结构（核心）
+## 当前数据模型
 
-```text
-src
-├── app/              # 路由层（Next.js App Router）
-├── features/         # 业务模块（按功能拆分）
-├── components/       # 通用组件与布局组件
-├── config/           # 导航、表格等配置
-├── hooks/            # 可复用 hooks
-├── lib/              # 工具方法与 i18n
-├── styles/           # 全局样式与主题样式
-└── types/            # 统一类型定义
-```
+核心表已经在 [src/lib/db/schema.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/db/schema.ts) 里预留：
 
-## 本地开发
+- `users`
+- `workspaces`
+- `workspace_members`
+- `teams`
+- `roles`
+- `permissions`
+- `role_permissions`
+- `team_members`
+- `notifications`
+- `tickets`
 
-### 1) Node 版本
+数据库未配置时，系统会回退到演示数据，方便继续做 UI 和流程迭代。
 
-本项目使用 Next.js 16，建议使用 Node.js `24.11.0`（仓库内 `.nvmrc` 已固定）。
+## 本地启动
+
+### 1. Node 版本
 
 ```bash
 nvm use 24.11.0
 ```
 
-### 2) 安装依赖
-
-优先使用 Bun，也支持 npm。
-
-```bash
-bun install
-```
-
-或
+### 2. 安装依赖
 
 ```bash
 npm install
 ```
 
-### 3) 配置环境变量
+或
 
-复制环境变量模板：
+```bash
+bun install
+```
+
+### 3. 配置环境变量
 
 ```bash
 cp env.example.txt .env.local
 ```
 
-关键变量分组：
+重点配置项：
 
-- Clerk：认证、组织、计费相关
-- Sentry：错误监控相关（可选）
+- `NEXTAUTH_SECRET`
+- `NEXTAUTH_URL`
+- `GITHUB_ID`
+- `GITHUB_SECRET`
+- `DATABASE_URL`
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+- `RESEND_API_KEY`
+- `EMAIL_FROM`
+- `S3_*`
 
-提示：Clerk 支持 keyless 模式，初期可先不填完整密钥进行本地体验。
+详细说明见 [docs/auth-infra.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/docs/auth-infra.md)。
 
-### 4) 启动开发环境
+### 4. 推送数据库结构
 
 ```bash
-bun run dev
+npm run db:push
 ```
 
-或
+### 5. 启动开发环境
 
 ```bash
 npm run dev
 ```
 
-默认访问地址：
+## 初始管理员录入
 
-- http://localhost:3000
+系统不允许注册，所以至少要先录一个可登录用户。
 
-## 常用命令
+示例 SQL：
 
-```bash
-# 开发
-bun run dev
-
-# 打包
-bun run build
-
-# 生产启动
-bun run start
-
-# 代码检查
-bun run lint
-bun run lint:strict
-
-# 自动修复与格式化
-bun run lint:fix
-bun run format
-bun run format:check
+```sql
+insert into users (
+  github_username,
+  email,
+  display_name,
+  system_role,
+  status,
+  email_login_enabled
+)
+values (
+  'juzi',
+  'juzi@example.com',
+  '橘色',
+  'super_admin',
+  'active',
+  true
+);
 ```
 
-如果你使用 npm，可将 `bun run` 替换为 `npm run`。
+如果这个用户要进入某个工作区，还要追加 `workspace_members` 记录。
 
-## 业务扩展建议（面向独立开发者）
+## Vercel 部署
 
-建议按以下顺序迭代：
+Vercel 部署建议按这个顺序：
 
-1. 统一数据模型：项目、任务、成员、标签、里程碑
-2. 接入真实数据源：先服务端动作（Server Actions），再逐步抽离 API 层
-3. 补齐权限闭环：客户端导航过滤 + 服务端鉴权校验
-4. 搭建可观测性：错误监控、日志、关键路径埋点
-5. 建立交付规范：模板化页面、表单校验模型（Schema）、列表筛选协议
+1. 在 GitHub 建 OAuth App
+2. 在 Neon 建 PostgreSQL 数据库
+3. 在 Upstash 建 Redis
+4. 在 Vercel 项目里录入环境变量
+5. 首次部署前执行一次 `npm run db:push`
+6. 部署后用 GitHub 登录测试基础链路
 
-## 可选清理
+GitHub OAuth 回调地址：
 
-如果你要裁剪模板内的演示模块，可使用仓库内清理脚本（`__CLEANUP__`）按需移除功能。
+- 本地：`http://localhost:3000/api/auth/callback/github`
+- 生产：`https://你的域名/api/auth/callback/github`
 
-## 相关文档
+## 目录约定
 
-- Clerk 配置：`docs/clerk_setup.md`
-- 导航权限模型：`docs/nav-rbac.md`
-- 主题系统：`docs/themes.md`
+- 路由层：`src/app`
+- 业务模块：`src/features`
+- 通用组件：`src/components`
+- 基础设施：`src/lib`
+- 配置：`src/config`
+- 文档：`docs`
 
-## 开源协议
+## 重要文件
 
-MIT
+- 认证配置：[src/auth.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/auth.ts)
+- 环境变量解析：[src/lib/env.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/env.ts)
+- 数据库入口：[src/lib/db/index.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/db/index.ts)
+- 数据库 Schema：[src/lib/db/schema.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/db/schema.ts)
+- Redis 入口：[src/lib/redis.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/redis.ts)
+- S3 入口：[src/lib/storage/s3.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/storage/s3.ts)
+- 平台服务层：[src/lib/platform/service.ts](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/src/lib/platform/service.ts)
+
+## 迭代管理
+
+- 计划看板：[Plan.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/Plan.md)
+- 维护手册：[maintain.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/maintain.md)
+- 版本记录：[CHANGELOG.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/CHANGELOG.md)
+- 权限模型说明：[docs/nav-rbac.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/docs/nav-rbac.md)
+- 认证与基础设施配置：[docs/auth-infra.md](/Users/scx/data/codeData/javascript/nextjs/bendywork-info-base/docs/auth-infra.md)
+
+## 下一步建议
+
+按当前仓库状态，最自然的下一轮迭代是：
+
+1. 继续补 Node 24 对齐、`lint` 恢复和管理端最小验证清单
+2. 再做通知中心和工单系统的状态流转、关联约束与详情能力
+3. 然后接文件上传、审计日志查看和看板落库联动
